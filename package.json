@@ -1,0 +1,18 @@
+{
+  "name": "bookleaf-royalty-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "transform": "tsx scripts/transform.ts",
+    "oracle": "tsx scripts/royalty-oracle.ts",
+    "build:n8n-math": "tsx scripts/build-n8n-math.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

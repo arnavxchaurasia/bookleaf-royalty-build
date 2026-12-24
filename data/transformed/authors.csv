@@ -1,0 +1,11 @@
+author_key,name,city,email,phone,joined_date
+auth_AUTH001,Priya Sharma,Mumbai,priya.sharma@email.com,+91-98765-43210,2023-03-15
+auth_AUTH002,Rohit Kapoor,Delhi,rohit.kapoor@email.com,+91-87654-32109,2022-11-08
+auth_AUTH003,Ananya Reddy,Hyderabad,ananya.reddy@email.com,+91-76543-21098,2024-02-20
+auth_AUTH004,Vikram Joshi,Pune,vikram.joshi@email.com,+91-65432-10987,2023-07-12
+auth_AUTH005,Meera Nair,Kochi,meera.nair@email.com,+91-54321-09876,2023-01-05
+auth_AUTH006,Arjun Malhotra,Chandigarh,arjun.malhotra@email.com,+91-43210-98765,2024-06-01
+auth_AUTH007,Sneha Kulkarni,Bangalore,sneha.kulkarni@email.com,+91-32109-87654,2022-09-18
+auth_AUTH008,Farhan Sheikh,Lucknow,farhan.sheikh@email.com,+91-21098-76543,2023-10-01
+auth_AUTH009,Kavita Deshmukh,Nagpur,kavita.deshmukh@email.com,+91-10987-65432,2024-04-10
+auth_AUTH010,Diya Chatterjee,Kolkata,diya.chatterjee@email.com,+91-09876-54321,2023-05-22

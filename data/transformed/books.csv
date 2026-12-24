@@ -1,0 +1,19 @@
+book_key,author_key,title,isbn,genre,status,publication_date,mrp,author_royalty_per_copy,print_partner,available_on,copies_sold,royalty_earned,royalty_paid,royalty_pending,last_payout_date
+book_BK001,auth_AUTH001,Whispers of the Ganges,978-93-5XXXX-01-1,Literary Fiction,Published & Live,2023-06-20,399,35,In-House,Amazon India; Flipkart; BookLeaf Store,342,11970,8400,3570,2025-10-15
+book_BK002,auth_AUTH001,The Saffron Diaries,978-93-5XXXX-02-8,Non-Fiction / Memoir,Published & Live,2024-01-10,450,42,In-House,Amazon India; BookLeaf Store,189,7938,7938,0,2025-12-01
+book_BK003,auth_AUTH002,Code & Karma,978-93-5XXXX-03-5,Self-Help / Technology,Published & Live,2023-02-14,350,30,Repro India,Amazon India; Flipkart; Amazon US; BookLeaf Store,876,26280,21000,5280,2025-09-01
+book_BK004,auth_AUTH002,Startup Sutra,978-93-5XXXX-04-2,Business / Entrepreneurship,Published & Live,2024-05-22,499,48,In-House,Amazon India; Flipkart; Amazon US; Amazon UK; BookLeaf Store,1203,57744,50000,7744,2025-11-15
+book_BK005,auth_AUTH003,Between Two Temples,978-93-5XXXX-05-9,Historical Fiction,Published & Live,2024-07-05,425,38,Epitome Books,Amazon India; BookLeaf Store,67,2546,0,2546,
+book_BK006,auth_AUTH004,Debugging Life,978-93-5XXXX-06-6,Self-Help,Published & Live,2023-11-30,299,25,In-House,Amazon India; Flipkart; BookLeaf Store,534,13350,10000,3350,2025-08-20
+book_BK007,auth_AUTH004,The Last Monsoon,978-93-5XXXX-07-3,Poetry,Published & Live,2024-08-15,199,15,In-House,Amazon India; BookLeaf Store,123,1845,1845,0,2025-12-01
+book_BK008,auth_AUTH005,Cardamom & Chaos,978-93-5XXXX-08-0,Contemporary Fiction,Published & Live,2023-04-18,375,32,Repro India,Amazon India; Flipkart; BookLeaf Store,445,14240,14240,0,2025-12-01
+book_BK009,auth_AUTH005,Letters from Lakshadweep,978-93-5XXXX-09-7,Travel / Non-Fiction,Published & Live,2024-03-01,550,55,In-House,Amazon India; Amazon US; BookLeaf Store,201,11055,8000,3055,2025-10-15
+book_BK010,auth_AUTH006,Turban Tales,978-93-5XXXX-10-3,Humor / Essays,Published & Live,2024-09-10,325,28,In-House,Amazon India; BookLeaf Store,88,2464,0,2464,
+book_BK011,auth_AUTH007,The Algorithm of Love,978-93-5XXXX-11-0,Romance,Published & Live,2022-12-25,299,25,Repro India,Amazon India; Flipkart; Amazon US; BookLeaf Store,1567,39175,35000,4175,2025-11-15
+book_BK012,auth_AUTH007,Ctrl+Alt+Delete My Ex,978-93-5XXXX-12-7,Romance / Humor,Published & Live,2024-02-14,350,30,In-House,Amazon India; Flipkart; BookLeaf Store,723,21690,18000,3690,2025-10-15
+book_BK013,auth_AUTH007,Midnight in Mysore,978-93-5XXXX-13-4,Thriller,In Production - Cover Design,,0,0,,,0,0,0,0,
+book_BK014,auth_AUTH008,Ghazal of the Forgotten,978-93-5XXXX-14-1,Poetry / Urdu Literature,Published & Live,2024-01-26,250,20,Epitome Books,Amazon India; BookLeaf Store,156,3120,3120,0,2025-12-01
+book_BK015,auth_AUTH009,Raising Roots,978-93-5XXXX-15-8,Parenting / Non-Fiction,In Production - Typesetting,,0,0,,,0,0,0,0,
+book_BK016,auth_AUTH009,The Nagpur Notebooks,978-93-5XXXX-16-5,Essays / Memoir,Published & Live,2024-11-05,299,25,In-House,Amazon India; BookLeaf Store,34,850,0,850,
+book_BK017,auth_AUTH010,Durga’s Daughters,978-93-5XXXX-17-2,Literary Fiction,Published & Live,2023-10-15,475,45,Repro India,Amazon India; Flipkart; Amazon US; BookLeaf Store,612,27540,25000,2540,2025-11-15
+book_BK018,auth_AUTH010,Howrah Nights,978-93-5XXXX-18-9,Crime / Thriller,Published & Live,2025-01-20,399,35,In-House,Amazon India; BookLeaf Store,45,1575,0,1575,

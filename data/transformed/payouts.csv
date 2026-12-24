@@ -1,0 +1,13 @@
+payout_key,book_key,author_key,amount,payout_date
+pay_BK001_cumulative,book_BK001,auth_AUTH001,8400,2025-10-15
+pay_BK002_cumulative,book_BK002,auth_AUTH001,7938,2025-12-01
+pay_BK003_cumulative,book_BK003,auth_AUTH002,21000,2025-09-01
+pay_BK004_cumulative,book_BK004,auth_AUTH002,50000,2025-11-15
+pay_BK006_cumulative,book_BK006,auth_AUTH004,10000,2025-08-20
+pay_BK007_cumulative,book_BK007,auth_AUTH004,1845,2025-12-01
+pay_BK008_cumulative,book_BK008,auth_AUTH005,14240,2025-12-01
+pay_BK009_cumulative,book_BK009,auth_AUTH005,8000,2025-10-15
+pay_BK011_cumulative,book_BK011,auth_AUTH007,35000,2025-11-15
+pay_BK012_cumulative,book_BK012,auth_AUTH007,18000,2025-10-15
+pay_BK014_cumulative,book_BK014,auth_AUTH008,3120,2025-12-01
+pay_BK017_cumulative,book_BK017,auth_AUTH010,25000,2025-11-15

@@ -1,0 +1,684 @@
+{
+  "name": "BookLeaf Royalty Summary Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bookleaf-royalty-summary",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "node-1-webhook",
+      "name": "1. Webhook (POST Trigger)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        160,
+        340
+      ],
+      "webhookId": "bookleaf-royalty-summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst secret = $env.WEBHOOK_SECRET || '';\nif (!secret) {\n  return [{ json: { authorized: false, reason: 'WEBHOOK_SECRET not configured' } }];\n}\n\nconst headers = $input.first().json.headers || {};\nconst normalizedHeaders = {};\nfor (const [k, v] of Object.entries(headers)) {\n  normalizedHeaders[k.toLowerCase()] = v;\n}\n\nconst body = $input.first().json.body || {};\nconst rawBody = $input.first().json.rawBody\n  ? Buffer.isBuffer($input.first().json.rawBody)\n    ? $input.first().json.rawBody.toString('utf8')\n    : String($input.first().json.rawBody)\n  : JSON.stringify(body);\n\nconst providedSecret = normalizedHeaders['x-secret'] || '';\nconst providedSig = normalizedHeaders['x-signature'] || '';\n\nlet authorized = false;\n\nif (providedSig) {\n  const expectedSig = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');\n  const a = Buffer.from(String(providedSig).toLowerCase());\n  const b = Buffer.from(expectedSig.toLowerCase());\n  if (a.length === b.length && crypto.timingSafeEqual(a, b)) {\n    authorized = true;\n  }\n} else if (providedSecret) {\n  const a = Buffer.from(String(providedSecret));\n  const b = Buffer.from(secret);\n  if (a.length === b.length && crypto.timingSafeEqual(a, b)) {\n    authorized = true;\n  }\n}\n\nreturn [{\n  json: {\n    authorized,\n    authorId: body.authorId || '',\n    logId: body.logId || '',\n    nonce: body.nonce || ''\n  }\n}];"
+      },
+      "id": "node-2a-verify-auth",
+      "name": "2a. Verify Auth (HMAC / Secret)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "auth-check",
+              "leftValue": "={{ $json.authorized }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-2b-if-auth",
+      "name": "2b. IF Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        600,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"error\": \"Unauthorized\", \"message\": \"Invalid or missing X-Signature / X-Secret\" } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "node-2c-respond-401",
+      "name": "2c. Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenLogIds)) {\n  staticData.seenLogIds = [];\n}\n\nconst { authorId, logId, nonce } = $input.first().json;\nif (!authorId || !logId) {\n  throw new Error('Missing required fields: authorId and logId');\n}\n\nconst isDuplicate = staticData.seenLogIds.includes(logId);\nif (!isDuplicate) {\n  staticData.seenLogIds.push(logId);\n  if (staticData.seenLogIds.length > 500) {\n    staticData.seenLogIds = staticData.seenLogIds.slice(-500);\n  }\n}\n\nreturn [{\n  json: {\n    authorId,\n    logId,\n    nonce,\n    isDuplicate\n  }\n}];"
+      },
+      "id": "node-3a-idempotency",
+      "name": "3a. Check Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dup-check",
+              "leftValue": "={{ $json.isDuplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-3b-if-new",
+      "name": "3b. IF Not Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"ignored_duplicate\", \"logId\": $json.logId } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-3c-respond-dup",
+      "name": "3c. Respond 200 Duplicate Ignored",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.BUBBLE_DATA_API_BASE }}/Author/{{ $json.authorId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-4-fetch-author",
+      "name": "4. HTTP: Fetch Author",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_BUBBLE_API_CREDENTIAL_ID",
+          "name": "Bubble Admin API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.BUBBLE_DATA_API_BASE }}/Book",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "constraints",
+              "value": "={{ JSON.stringify([{ key: 'Author', constraint_type: 'equals', value: $('3a. Check Idempotency').first().json.authorId }]) }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-5-fetch-books",
+      "name": "5. HTTP: Fetch Books",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1480,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_BUBBLE_API_CREDENTIAL_ID",
+          "name": "Bubble Admin API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// AUTO-GENERATED by scripts/build-n8n-math.ts from scripts/royalty-oracle.ts\n// DO NOT EDIT BY HAND — run `npm run build:n8n-math` to regenerate.\nconst DEFAULT_CONFIG = {\n    overdue_days: 90,\n    payout_cycle: \"quarterly\",\n    settlement_window_days: 45,\n    min_payout_threshold: 1000,\n};\nconst BOOK_STATUS_MAP = {\n    in_production: [\"in production\", \"in_production\", \"production\", \"in_progress\", \"upcoming\", \"draft\"],\n    published: [\"published\", \"live\", \"active\", \"released\"],\n};\nfunction parseUtcDateMs(value) {\n    if (!value)\n        return null;\n    const trimmed = value.trim();\n    if (!trimmed)\n        return null;\n    const d = new Date(trimmed);\n    if (Number.isNaN(d.getTime()))\n        return null;\n    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());\n}\nfunction formatIsoDate(utcMs) {\n    return new Date(utcMs).toISOString().slice(0, 10);\n}\nfunction diffDays(laterUtcMs, earlierUtcMs) {\n    return Math.floor((laterUtcMs - earlierUtcMs) / 86_400_000);\n}\nfunction nextQuarterEndAfter(todayUtcMs) {\n    const d = new Date(todayUtcMs);\n    const year = d.getUTCFullYear();\n    const candidates = [\n        Date.UTC(year, 2, 31), // Mar 31\n        Date.UTC(year, 5, 30), // Jun 30\n        Date.UTC(year, 8, 30), // Sep 30\n        Date.UTC(year, 11, 31), // Dec 31\n        Date.UTC(year + 1, 2, 31),\n    ];\n    for (const c of candidates) {\n        if (c > todayUtcMs)\n            return c;\n    }\n    return candidates[candidates.length - 1];\n}\nfunction buildNextPayoutSentence(totalPending, today, config = DEFAULT_CONFIG) {\n    if (totalPending <= 0)\n        return \"\";\n    if (totalPending < config.min_payout_threshold) {\n        const thresholdStr = config.min_payout_threshold.toLocaleString(\"en-IN\");\n        return `Your pending royalties of ₹${totalPending} are below BookLeaf's ₹${thresholdStr} minimum payout threshold and will roll over to the next ${config.payout_cycle} cycle.`;\n    }\n    const todayUtcMs = typeof today === \"string\"\n        ? parseUtcDateMs(today)\n        : Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());\n    if (todayUtcMs === null) {\n        throw new Error(`Invalid today date: ${String(today)}`);\n    }\n    const quarterEndMs = nextQuarterEndAfter(todayUtcMs);\n    const expectedPayoutMs = quarterEndMs + config.settlement_window_days * 86_400_000;\n    const expectedDateStr = formatIsoDate(expectedPayoutMs);\n    return `Your pending royalties of ₹${totalPending} are scheduled for the next ${config.payout_cycle} cycle — expected on or around ${expectedDateStr}.`;\n}\nfunction normalizeBookStatus(rawStatus) {\n    const raw = String(rawStatus ?? \"\").trim();\n    const lower = raw.toLowerCase();\n    const normalized = lower.replace(/[\\s-]+/g, \"_\");\n    if (BOOK_STATUS_MAP.in_production.some((token) => lower.includes(token) || normalized.includes(token))) {\n        return { status: \"in_production\", unrecognized: null };\n    }\n    if (BOOK_STATUS_MAP.published.some((token) => lower.includes(token) || normalized === token)) {\n        return { status: \"published\", unrecognized: null };\n    }\n    return {\n        status: \"published\",\n        unrecognized: raw || \"(empty)\",\n    };\n}\nfunction computeBookRoyalty(book, payouts, royaltyRecords, today, config = DEFAULT_CONFIG) {\n    const raw_status = String(book.status ?? \"\").trim();\n    const { status, unrecognized } = normalizeBookStatus(book.status);\n    const anomaliesList = [];\n    if (unrecognized !== null) {\n        anomaliesList.push(`Unrecognized book status \"${unrecognized}\" on \"${book.title}\" (${book.book_key}); treated as published`);\n    }\n    if (status === \"in_production\") {\n        return {\n            book_key: book.book_key,\n            author_key: book.author_key,\n            title: book.title,\n            raw_status,\n            status: \"in_production\",\n            copies_sold: 0,\n            royalty_earned: 0,\n            royalty_paid: 0,\n            royalty_pending: 0,\n            last_payout_date: null,\n            badge: \"NA\",\n            anomaly: anomaliesList.length > 0 ? anomaliesList.join(\"; \") : null,\n        };\n    }\n    const bookRecords = royaltyRecords.filter((r) => r.book_key === book.book_key);\n    const bookPayouts = payouts.filter((p) => p.book_key === book.book_key);\n    const copies_sold = book.copies_sold !== undefined\n        ? Number(book.copies_sold)\n        : bookRecords.reduce((sum, r) => sum + Number(r.copies_sold || 0), 0);\n    const royalty_earned = book.royalty_earned !== undefined\n        ? Number(book.royalty_earned)\n        : bookRecords.reduce((sum, r) => sum + Number(r.royalty_amount || 0), 0);\n    const royalty_paid = book.royalty_paid !== undefined\n        ? Number(book.royalty_paid)\n        : bookPayouts.reduce((sum, p) => sum + Number(p.amount || 0), 0);\n    let royalty_pending = royalty_earned - royalty_paid;\n    if (royalty_pending < 0) {\n        anomaliesList.push(`Over-payment on \"${book.title}\" (${book.book_key}): earned=${royalty_earned}, paid=${royalty_paid}`);\n        royalty_pending = 0;\n    }\n    if (book.royalty_pending !== undefined &&\n        Math.abs(royalty_pending - Number(book.royalty_pending)) > 0.01) {\n        anomaliesList.push(`Pending mismatch on \"${book.title}\" (${book.book_key}): computed=${royalty_pending}, data=${book.royalty_pending}`);\n    }\n    let lastPayoutMs = parseUtcDateMs(book.last_payout_date);\n    if (lastPayoutMs === null) {\n        for (const p of bookPayouts) {\n            const ms = parseUtcDateMs(p.payout_date);\n            if (ms !== null && (lastPayoutMs === null || ms > lastPayoutMs)) {\n                lastPayoutMs = ms;\n            }\n        }\n    }\n    const todayUtcMs = typeof today === \"string\"\n        ? parseUtcDateMs(today)\n        : Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());\n    if (todayUtcMs === null) {\n        throw new Error(`Invalid today date: ${String(today)}`);\n    }\n    let badge = \"GREEN\";\n    if (royalty_pending > 0) {\n        const refMs = lastPayoutMs !== null ? lastPayoutMs : parseUtcDateMs(book.publication_date);\n        const daysSince = refMs !== null ? diffDays(todayUtcMs, refMs) : 0;\n        badge = daysSince > config.overdue_days ? \"RED\" : \"YELLOW\";\n    }\n    return {\n        book_key: book.book_key,\n        author_key: book.author_key,\n        title: book.title,\n        raw_status,\n        status: \"published\",\n        copies_sold,\n        royalty_earned,\n        royalty_paid,\n        royalty_pending,\n        last_payout_date: lastPayoutMs !== null ? formatIsoDate(lastPayoutMs) : null,\n        badge,\n        anomaly: anomaliesList.length > 0 ? anomaliesList.join(\"; \") : null,\n    };\n}\nfunction computeAuthorRoyalty(author, books, payouts, royaltyRecords, today, config = DEFAULT_CONFIG) {\n    const authorBooks = books.filter((b) => b.author_key === author.author_key);\n    const computedBooks = authorBooks.map((b) => computeBookRoyalty(b, payouts, royaltyRecords, today, config));\n    const total_earned = computedBooks.reduce((s, b) => s + b.royalty_earned, 0);\n    const total_paid = computedBooks.reduce((s, b) => s + b.royalty_paid, 0);\n    const total_pending = computedBooks.reduce((s, b) => s + b.royalty_pending, 0);\n    let payout_status = \"fully_paid\";\n    if (computedBooks.some((b) => b.badge === \"RED\")) {\n        payout_status = \"overdue\";\n    }\n    else if (total_pending > 0) {\n        payout_status = \"pending\";\n    }\n    const next_payout_sentence = buildNextPayoutSentence(total_pending, today, config);\n    const anomalies = computedBooks\n        .map((b) => b.anomaly)\n        .filter((a) => a !== null);\n    return {\n        author_key: author.author_key,\n        name: author.name,\n        total_earned,\n        total_paid,\n        total_pending,\n        payout_status,\n        next_payout_sentence,\n        books: computedBooks,\n        anomalies,\n    };\n}\n\n// --- n8n Node 7 Adapter (Author + Books only; Book fields are authoritative) ---\nconst triggerCtx = $('3a. Check Idempotency').first().json;\nconst authorResp = $('4. HTTP: Fetch Author').first().json;\nconst booksResp = $('5. HTTP: Fetch Books').first().json;\n\nconst rawAuthor = authorResp.response || authorResp;\nconst rawBooks = (booksResp.response && booksResp.response.results) || booksResp.results || [];\n\nconst authorId = String(rawAuthor._id || rawAuthor.id || rawAuthor.author_key || triggerCtx.authorId || '');\nconst author = {\n  author_key: authorId,\n  name: String(rawAuthor.name || 'Author'),\n  city: rawAuthor.city ? String(rawAuthor.city) : undefined,\n  email: rawAuthor.email ? String(rawAuthor.email) : undefined,\n};\n\nconst books = rawBooks.map((b) => ({\n  book_key: String(b._id || b.id || b.book_key || ''),\n  author_key: String(b.Author || b.author_key || authorId),\n  title: String(b.title || 'Untitled'),\n  status: String(b.status ?? ''),\n  publication_date: b.publication_date || null,\n  copies_sold: Number(b.copies_sold ?? b.total_copies_sold ?? 0),\n  royalty_earned: Number(b.royalty_earned ?? b.total_royalty_earned ?? 0),\n  royalty_paid: Number(b.royalty_paid ?? 0),\n  royalty_pending:\n    b.royalty_pending !== undefined && b.royalty_pending !== null && b.royalty_pending !== ''\n      ? Number(b.royalty_pending)\n      : undefined,\n  last_payout_date: b.last_payout_date || b.last_royalty_payout_date || null,\n}));\n\nconst config = {\n  overdue_days: Number($env.OVERDUE_DAYS || DEFAULT_CONFIG.overdue_days),\n  payout_cycle: String($env.PAYOUT_CYCLE || DEFAULT_CONFIG.payout_cycle),\n  settlement_window_days: Number($env.SETTLEMENT_WINDOW_DAYS || DEFAULT_CONFIG.settlement_window_days),\n  min_payout_threshold: Number($env.MIN_PAYOUT_THRESHOLD || DEFAULT_CONFIG.min_payout_threshold),\n};\n\nconst today = new Date();\nconst summary = computeAuthorRoyalty(author, books, [], [], today, config);\n\nconst inProductionNotes = summary.books\n  .filter((b) => b.status === 'in_production')\n  .map((b) => `${b.title} (${b.raw_status || 'In Production'})`);\n\nconst publishedBooks = summary.books.filter((b) => b.status !== 'in_production');\nconst bookLines = publishedBooks\n  .map(\n    (b) =>\n      ` - ${b.title} (${b.raw_status || b.status}): copies ${b.copies_sold}, earned ₹${b.royalty_earned}, paid ₹${b.royalty_paid}, pending ₹${b.royalty_pending}, last payout ${b.last_payout_date || 'none'}, badge ${b.badge}`\n  )\n  .join('\\n');\n\nconst systemPrompt = `You are BookLeaf Publishing's author-relations assistant. Write a warm, empathetic, professional royalty-summary email.\n\nBookLeaf Policy Context (reference only — never recalculate or invent numbers/dates):\n- Royalty split: 80% of net profit to the author, 20% to BookLeaf (net profit = MRP - printing cost - platform commission - shipping).\n- Payout schedule: calculated quarterly and paid within 45 days of the quarter ending, via bank transfer.\n- Minimum payout threshold: ₹1,000 accumulated across the author's books; balances below ₹1,000 roll over to the next quarterly cycle.\n- Production stages: Manuscript Received -> Editing -> Cover Design -> Typesetting -> Proofreading -> ISBN Assignment -> Printing -> Distribution Setup -> Published & Live.\n\nCommunication Tone:\n- Authors are partners, not customers to manage. Be empathetic, specific (use exact numbers, dates, and statuses provided), and clear.\n- If royalties are delayed or overdue (badge RED / status overdue), own it directly without corporate deflection and state a clear next step.\n- You are given final, verified figures — NEVER recalculate, NEVER invent numbers or dates.\n- Output plain email text only (greeting -> body -> closing). No markdown, no preamble.`;\n\nconst userPrompt = `Author: ${summary.name}\nConsolidated: earned ₹${summary.total_earned}, paid ₹${summary.total_paid}, pending ₹${summary.total_pending}\nOverall status: ${summary.payout_status}\nNext payout expectation: ${summary.next_payout_sentence || 'N/A'}\nPublished books:\n${bookLines || ' - None published yet'}\nIn production (stage only, no figures): ${inProductionNotes.length > 0 ? inProductionNotes.join('; ') : 'None'}\n\nWrite the email. Requirements:\n- Personal greeting using the author's name.\n- One short line per PUBLISHED book with its exact figures and status.\n- A clear total earned / paid / pending breakdown.\n- If pending > 0, include the exact next-payout expectation sentence above (do not compute your own date or threshold).\n- If overdue, acknowledge the delay directly and clearly.\n- If fully paid, give a warm, positive acknowledgement.\n- If any books are in production, add a brief status note naming their current stage (no numbers).\n- End with a clear next step and a warm, professional closing signed \"The BookLeaf Team\".`;\n\nreturn [{\n  json: {\n    logId: triggerCtx.logId,\n    authorId: summary.author_key,\n    authorName: summary.name,\n    authorEmail: author.email || '',\n    total_earned: summary.total_earned,\n    total_paid: summary.total_paid,\n    total_pending: summary.total_pending,\n    payout_status: summary.payout_status,\n    next_payout_sentence: summary.next_payout_sentence,\n    books: summary.books,\n    anomalies: summary.anomalies,\n    systemPrompt,\n    userPrompt,\n  },\n}];\n"
+      },
+      "id": "node-7-compute-math",
+      "name": "7. Code: Compute + Verify Math",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LLM_API_URL || 'https://api.openai.com/v1/chat/completions' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.LLM_MODEL || 'gpt-4o-mini', temperature: 0.3, messages: [{ role: 'system', content: $json.systemPrompt }, { role: 'user', content: $json.userPrompt }] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-8-ai-prose",
+      "name": "8. AI Node: Generate Prose Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2140,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_LLM_API_CREDENTIAL_ID",
+          "name": "LLM API Key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ai-ok-check",
+              "leftValue": "={{ !$json.error && typeof ($json.choices && $json.choices[0] && $json.choices[0].message && $json.choices[0].message.content) === 'string' && $json.choices[0].message.content.trim().length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-9-if-ai-ok",
+      "name": "9. IF AI OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mathCtx = $('7. Code: Compute + Verify Math').first().json;\nconst aiResp = $input.first().json;\nconst bodyText = String(aiResp.choices[0].message.content || '').trim();\nconst subject = `BookLeaf Publishing — Royalty Summary for ${mathCtx.authorName}`;\nconst emailBody = `Subject: ${subject}\\n\\n${bodyText}`;\n\nreturn [{\n  json: {\n    logId: mathCtx.logId,\n    authorEmail: mathCtx.authorEmail,\n    subject,\n    bodyText,\n    emailBody,\n    completedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-10-assemble-email",
+      "name": "10. Code: Assemble Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM || 'royalties@bookleaf-example.local' }}",
+        "toEmail": "={{ $json.authorEmail || $env.SMTP_TEST_INBOX || 'test@bookleaf-example.local' }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.bodyText }}",
+        "options": {}
+      },
+      "id": "node-11-smtp-optional",
+      "name": "11. SMTP: Send Test Email (Optional)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2820,
+        100
+      ],
+      "disabled": true,
+      "continueOnFail": true,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP Test Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BUBBLE_API_BASE }}/api/1.1/wf/n8n_callback",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ logId: $('10. Code: Assemble Email').first().json.logId, status: 'success', emailBody: $('10. Code: Assemble Email').first().json.emailBody, errorMessage: '', completedAt: $('10. Code: Assemble Email').first().json.completedAt }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-12-callback-success",
+      "name": "12. HTTP: Callback Bubble Success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3040,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_SECRET_CREDENTIAL_ID",
+          "name": "Bubble Callback X-Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"logId\": $('10. Code: Assemble Email').first().json.logId } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-12b-respond-success",
+      "name": "12b. Respond 200 Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BUBBLE_API_BASE }}/api/1.1/wf/n8n_callback",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ logId: $('7. Code: Compute + Verify Math').first().json.logId, status: 'failed', emailBody: '', errorMessage: ($json.error && $json.error.message) || 'AI node returned empty or error response', completedAt: new Date().toISOString() }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-13-callback-ai-failed",
+      "name": "13. HTTP: Callback Bubble AI Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        380
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_SECRET_CREDENTIAL_ID",
+          "name": "Bubble Callback X-Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"failed\", \"logId\": $('7. Code: Compute + Verify Math').first().json.logId } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "node-13b-respond-failed",
+      "name": "13b. Respond 500 AI Failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2820,
+        380
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "node-14a-error-trigger",
+      "name": "14a. Error Trigger (Workflow Catch)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first().json;\nconst execErr = (err.execution && err.execution.error && err.execution.error.message) || err.message || 'Unhandled workflow error';\nlet logId = '';\ntry {\n  const webhookData = err.execution && err.execution.lastNodeExecuted;\n  if (err.workflow && err.execution && err.execution.data) {\n    // Best-effort extraction if available\n    logId = err.execution.logId || '';\n  }\n} catch (_) {}\n\nreturn [{\n  json: {\n    logId,\n    status: 'failed',\n    emailBody: '',\n    errorMessage: execErr,\n    completedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-14b-format-error",
+      "name": "14b. Code: Format Workflow Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BUBBLE_API_BASE }}/api/1.1/wf/n8n_callback",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-14c-callback-error",
+      "name": "14c. HTTP: Callback Bubble Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        740
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_SECRET_CREDENTIAL_ID",
+          "name": "Bubble Callback X-Secret"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "1. Webhook (POST Trigger)": {
+      "main": [
+        [
+          {
+            "node": "2a. Verify Auth (HMAC / Secret)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2a. Verify Auth (HMAC / Secret)": {
+      "main": [
+        [
+          {
+            "node": "2b. IF Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2b. IF Authorized?": {
+      "main": [
+        [
+          {
+            "node": "3a. Check Idempotency",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "2c. Respond 401 Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3a. Check Idempotency": {
+      "main": [
+        [
+          {
+            "node": "3b. IF Not Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b. IF Not Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "4. HTTP: Fetch Author",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3c. Respond 200 Duplicate Ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. HTTP: Fetch Author": {
+      "main": [
+        [
+          {
+            "node": "5. HTTP: Fetch Books",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. HTTP: Fetch Books": {
+      "main": [
+        [
+          {
+            "node": "7. Code: Compute + Verify Math",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Code: Compute + Verify Math": {
+      "main": [
+        [
+          {
+            "node": "8. AI Node: Generate Prose Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. AI Node: Generate Prose Email": {
+      "main": [
+        [
+          {
+            "node": "9. IF AI OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "13. HTTP: Callback Bubble AI Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. IF AI OK?": {
+      "main": [
+        [
+          {
+            "node": "10. Code: Assemble Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "13. HTTP: Callback Bubble AI Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10. Code: Assemble Email": {
+      "main": [
+        [
+          {
+            "node": "11. SMTP: Send Test Email (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11. SMTP: Send Test Email (Optional)": {
+      "main": [
+        [
+          {
+            "node": "12. HTTP: Callback Bubble Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12. HTTP: Callback Bubble Success": {
+      "main": [
+        [
+          {
+            "node": "12b. Respond 200 Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13. HTTP: Callback Bubble AI Failed": {
+      "main": [
+        [
+          {
+            "node": "13b. Respond 500 AI Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14a. Error Trigger (Workflow Catch)": {
+      "main": [
+        [
+          {
+            "node": "14b. Code: Format Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14b. Code: Format Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "14c. HTTP: Callback Bubble Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "bookleaf"
+    }
+  ]
+}
