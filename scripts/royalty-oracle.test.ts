@@ -145,7 +145,7 @@ describe("royalty-oracle (ROYALTY-MATH-SPEC.md + KB)", () => {
     expect(res.payout_status).toBe("pending");
     // Today 2026-12-24 -> next quarter end 2026-12-31 -> +45 days = 2027-02-14
     expect(res.next_payout_sentence).toBe(
-      "Your pending royalties of ₹1000 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."
+      "Your pending royalties of ₹1,000 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."
     );
     expect(res.books.map((b) => b.badge)).toEqual(["GREEN", "YELLOW", "NA"]);
   });

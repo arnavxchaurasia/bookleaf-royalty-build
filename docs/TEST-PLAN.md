@@ -24,7 +24,7 @@ Log into Bubble (or inspect via Admin Portal) and verify these 3 representative 
   - `copies_sold = 67` | `royalty_earned = ₹2,546` | `royalty_paid = ₹0` | `royalty_pending = ₹2,546`
   - `last_payout_date = none` (empty)
   - `status_badge = RED` *(published `2024-07-05`, > 90 days ago, never paid)*
-- [ ] **Expected AI Email Payout Sentence:** `"Your pending royalties of ₹2546 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."`
+- [ ] **Expected AI Email Payout Sentence:** `"Your pending royalties of ₹2,546 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."`
 
 ### 1.3 Mixed + In-Production Author — **Sneha Kulkarni** (`auth_AUTH007`)
 - [ ] **Author Totals:** `total_earned = ₹60,865` | `total_paid = ₹53,000` | `total_pending = ₹7,865` | `payout_status = overdue`
@@ -35,7 +35,7 @@ Log into Bubble (or inspect via Admin Portal) and verify these 3 representative 
 - [ ] **Book `Midnight in Mysore` (`book_BK013`):**
   - Status: `In Production - Cover Design` (`in_production`)
   - `status_badge = NA` (UI shows "In Production", **no** MRP/sales/royalty numbers)
-- [ ] **Expected AI Email Payout Sentence:** `"Your pending royalties of ₹7865 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."`
+- [ ] **Expected AI Email Payout Sentence:** `"Your pending royalties of ₹7,865 are scheduled for the next quarterly cycle — expected on or around 2027-02-14."`
 
 ### 1.4 Minimum Threshold Check *(Optional bonus check)* — **Kavita Deshmukh** (`auth_AUTH009`)
 - [ ] `total_pending = ₹850` (< ₹1,000). AI email must state it rolls over to the next quarterly cycle: `"Your pending royalties of ₹850 are below BookLeaf's ₹1,000 minimum payout threshold and will roll over to the next quarterly cycle."`

@@ -273,3 +273,54 @@ Create at least:
 1. **Author A:** `email = priya.sharma@email.com` (or test email), `role = author`, `Author = Priya Sharma (auth_AUTH001)`.
 2. **Author B:** `email = farhan.sheikh@email.com` (or test email), `role = author`, `Author = Farhan Sheikh (auth_AUTH008)`. *(Needed for WO-N4 privacy isolation test.)*
 3. **Admin:** `email = admin@bookleaf-test.local`, `role = admin`, `Author = (empty)`.
+
+---
+
+## 10. Admin CRUD — Managing Authors, Books & Payouts
+**Bubble UI:** **Design tab → `admin_portal`** (add an **"Admin Actions"** tab or modal popups) + **Reusable elements**
+
+> Bubble is the source of truth after initial CSV seeding. All day-2 changes must go through these forms/workflows so cached aggregates and `status_badge`s stay consistent without manual recomputation. Prefer an `archived` (`yes/no`, default `no`) flag over hard-deleting records.
+
+### 10.1 Reusable Input Components
+- Create reusable element **`AuthorForm`** (inputs: `name`, `email`, `city`, `phone`) and **`BookForm`** (inputs: `Author` dropdown, `title`, `isbn`, `genre`, `status` (`BookStatus`), `mrp`, `author_royalty_per_copy`, `print_partner` (`PrintPartner`), `available_on` (`Platform` multi-select), `publication_date`).
+- Both **Create** and **Edit** popups reuse these components (pass `Current Thing` when editing; leave empty when creating).
+- Add an `archived` (`yes/no`, default `no`) field on `Author` and `Book`; filter Repeating Groups with `archived is "no"`.
+
+### 10.2 New Author Workflow
+- **When:** `Button Save Author` is clicked (in Create mode).
+- **Only when:** `Search for Authors (email = Input Email's value):count is 0` *(unique email guard — otherwise show alert `"An author with this email already exists"`).*
+- **Do:**
+  1. `Create a new Author`: `name`, `email`, `city`, `phone`, `author_key = "auth_" & Calculate RandomString`, `total_earned = 0`, `total_paid = 0`, `total_pending = 0`, `payout_status = fully_paid`, `archived = no`.
+  2. *(Optional login invite)* `Assign a temp password / Create an account for someone else`: `email = Input Email's value`, `role = author`, `Author = Result of step 1`, then send password-reset/welcome email.
+  3. Hide popup & reset inputs.
+- **Verification:** Create a test author → confirm they appear in the `admin_portal` author list with `₹0` totals and `fully_paid`.
+
+### 10.3 New Book Workflow
+- **When:** `Button Save Book` is clicked (in Create mode).
+- **Only when:** `Dropdown Author's value is not empty` and `Input Title's value is not empty`.
+- **Do:**
+  1. `Create a new Book`:
+     - `Author = Dropdown Author's value`
+     - `book_key = "book_" & Calculate RandomString`
+     - `title`, `isbn`, `genre`, `status = Dropdown Status's value`, `print_partner`, `available_on`, `archived = no`
+     - **Conditional figures** (when `Dropdown Status's value's Display does not contain "Production"`): set `publication_date`, `mrp`, `author_royalty_per_copy`, `copies_sold = 0`, `royalty_earned = 0`, `royalty_paid = 0`, `royalty_pending = 0`, `status_badge = green`.
+     - **When In Production:** leave `publication_date`, `mrp`, `author_royalty_per_copy` empty, set `copies_sold = 0`, `royalty_earned = 0`, `royalty_paid = 0`, `royalty_pending = 0`, `status_badge = na`.
+  2. Hide popup & reset inputs.
+- **Verification:** Add an `In Production - Cover Design` book to an existing author → confirm it appears on their `author_portal` with the **In Production (`na`)** badge and no numeric figures.
+
+### 10.4 Record Payout Workflow *(fires `recompute_on_payout`)*
+- **When:** `Button Record Payout` is clicked (inside a Book's action menu or Author Detail row).
+- **Only when:** `Input Amount's value > 0` AND `Input Amount's value <= Parent group's Book's royalty_pending` *(guards against negative or over-payment; show warning toast `"Amount exceeds pending royalties"` if `> royalty_pending`).*
+- **Do:**
+  1. `Make changes to Book (Parent group's Book)`:
+     - `royalty_paid = This Book's royalty_paid + Input Amount's value`
+     - `last_payout_date = Input Payout Date's value` *(default `Current date/time`)*
+  2. `Create a new Payout`:
+     - `payout_key = "pay_" & Parent group's Book's book_key & "_" & Current date/time:extract UNIX`
+     - `Book = Parent group's Book`
+     - `Author = Parent group's Book's Author`
+     - `amount = Input Amount's value`
+     - `payout_date = Input Payout Date's value`
+     *(This triggers the `recompute_on_payout` DB trigger in §8.3, which automatically updates `Book.royalty_pending`, `Book.status_badge`, `Author.total_paid`, `Author.total_pending`, and `Author.payout_status`.)*
+  3. Hide popup & reset inputs.
+- **Verification:** Record a `₹500` payout on an overdue book (or pay its full pending balance) → confirm the author's `total_pending`, `royalty_pending`, and `status_badge` update on `author_portal` automatically without any manual refresh.
