@@ -2,6 +2,8 @@
 
 > **Stack:** Bubble.io (application + database + privacy rules) · n8n (workflow orchestration) · LLM API (prose-only email authoring)  
 > **Supporting Code Artifacts:** TypeScript data transform (`scripts/transform.ts`), deterministic math oracle (`scripts/royalty-oracle.ts`), and importable n8n workflow (`n8n/royalty-summary.workflow.json`).
+>
+> **Architecture:** see [`docs/PROD-DESIGN.md`](docs/PROD-DESIGN.md) — the production-grade domain design (layered domain/ports/adapters, `Money` in integer paise, config-driven `PayoutSchedule` strategy, admin CRUD) built within the free-tier Bubble + n8n stack.
 
 ---
 

@@ -1,6 +1,8 @@
 # Low-Level Design — Author Royalty Dashboard
 
 > Companion to `HLD.md`. This is the build spec: data model, privacy rules, Bubble workflows, integration contracts, n8n node graph, and the AI prompt. Fields marked **[confirm vs JSON]** finalize once the dataset arrives.
+>
+> **See `PROD-DESIGN.md`** for the production-grade layering (domain / ports / adapters), the `Money`-in-paise decision, the `PayoutSchedule` strategy that removes the `payout_cycle` hard-code, and the admin CRUD (New Author / New Book / Record Payout) that makes the app manageable. Where the two differ, `PROD-DESIGN.md` wins.
 
 ---
 
