@@ -13,7 +13,7 @@
 | **Bubble app (dev/live)** | `https://bookleaf-royalty-52127.bubbleapps.io/version-test` | Admin + author portals |
 | **n8n (deployed)** | `https://bookleaf-n8n-38tw.onrender.com` | Render Free; kept warm via GitHub Action |
 | **n8n production webhook** | `…/webhook/bookleaf-royalty-summary` | Active; HMAC/`X-Secret` auth |
-| **GitHub repo** | `https://github.com/arnavxchaurasia/bookleaf-royalty-build` | **Private** — invite the BookLeaf reviewer as a collaborator so they can view it |
+| **GitHub repo** | `https://github.com/arnavxchaurasia/bookleaf-royalty-build` | Public — opens directly, no access needed |
 
 ## Demo logins
 
@@ -82,7 +82,6 @@ curl -sS -X POST https://bookleaf-n8n-38tw.onrender.com/webhook/bookleaf-royalty
 > • Live app: https://bookleaf-royalty-52127.bubbleapps.io/version-test
 >   — Admin: admin@bookleafpub.test · Author: priya@bookleafpub.test
 > • GitHub (code, docs, n8n export, README): https://github.com/arnavxchaurasia/bookleaf-royalty-build
->   (I've added you as a collaborator since the repo is private)
 > • Live n8n webhook pipeline is deployed and active.
 > • Demo recording: <link>
 > • Bubble editor access is already shared with musavir@bookleafpub.in.
