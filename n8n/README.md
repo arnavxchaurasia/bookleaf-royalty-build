@@ -23,6 +23,8 @@ Set these in your n8n environment (`.env` or Docker compose):
 
 | Variable | Description | Example |
 |---|---|---|
+| `N8N_BLOCK_ENV_ACCESS_IN_NODE` | Required on n8n v2+ so Code nodes can read `$env.*` | `false` |
+| `NODE_FUNCTION_ALLOW_BUILTIN` | Required on n8n v2+ so node `2a` can `require('crypto')` | `crypto` |
 | `WEBHOOK_SECRET` | Shared secret used to verify `X-Signature` (HMAC-SHA256) or `X-Secret` from Bubble | *(set a strong random string)* |
 | `BUBBLE_DATA_API_BASE` | Base URL for Bubble Data API | `https://your-app.bubbleapps.io/version-test/api/1.1/obj` |
 | `BUBBLE_API_BASE` | Base URL for Bubble app root (used for `/api/1.1/wf/n8n_callback`) | `https://your-app.bubbleapps.io/version-test` |

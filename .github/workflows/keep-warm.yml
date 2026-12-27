@@ -1,0 +1,38 @@
+name: keep-n8n-warm
+
+# Render's Free tier spins the n8n web service down after ~15 min idle; the first
+# request after that cold-starts for ~50s and the webhook is briefly unavailable.
+# This cron pings the health endpoint every ~10 min so a reviewer hitting the live
+# demo does not wait on a cold start.
+#
+# Notes / caveats:
+#  - GitHub scheduled crons run in UTC and can be delayed several minutes under load.
+#  - GitHub disables scheduled workflows after 60 days of no repo activity.
+#  - This keeps the instance awake; it does NOT persist data. On a Render restart the
+#    free (disk-less) instance still loses its workflow/credentials — see deploy/DEPLOY.md
+#    "Restore after a free-tier reset".
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping n8n /healthz
+        env:
+          N8N_URL: https://bookleaf-n8n-38tw.onrender.com
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$N8N_URL/healthz") || code=000
+            echo "attempt $i -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "n8n did not return 200 after retries (likely a transient cold start); not failing the run."
+          exit 0

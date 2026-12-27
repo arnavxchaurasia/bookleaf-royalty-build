@@ -35,8 +35,17 @@ BookLeaf Publishing's Author Royalty Dashboard gives authors a private portal to
                     └───────────┘                        └───────────┘
 ```
 
-- **Live Bubble App URL:** `[Pending Bubble Build — add live URL after Bubble deployment]`
-- **Demo Accounts:** `[Pending Bubble Build — add 1 author + 1 admin test login]`
+- **Live Bubble App URL:** `https://bookleaf-royalty-52127.bubbleapps.io/version-test`
+- **Live n8n (deployed):** `https://bookleaf-n8n-38tw.onrender.com` — production webhook
+  `…/webhook/bookleaf-royalty-summary` (active). Runs the inline "Option B" workflow
+  [`n8n/royalty-summary.freeplan.workflow.json`](n8n/royalty-summary.freeplan.workflow.json);
+  see [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Hosted on Render Free for the demo (kept warm by
+  [`.github/workflows/keep-warm.yml`](.github/workflows/keep-warm.yml); a cold start after long
+  idle takes ~50s).
+- **Demo Accounts (Bubble App Data `Users`, use `Run as` in Editor or assign passwords):**
+  - **Admin:** `admin@bookleafpub.test` (`role = admin`)
+  - **Author 1 (`auth_AUTH001`, Priya Sharma):** `priya@bookleafpub.test` (`role = author`)
+  - **Author 2 (`auth_AUTH002`):** `author2@bookleafpub.test` (`role = author`)
 
 ---
 
@@ -119,7 +128,10 @@ n8n node `2a. Verify Auth` validates either `X-Signature` (constant-time HMAC-SH
 
 ## 7. Challenges & Learning Process
 
-`[Pending Bubble Build — record actual observations from your Bubble/n8n build log here after completing the Bubble UI, Cloudflare Tunnel setup, and privacy/idempotency tests.]`
+1. **Bubble Free Plan ("Option B") vs. Backend Workflows & Data API:** Bubble's Free plan blocks incoming `/api/1.1/obj/*`, `/api/1.1/wf/*`, and Backend Workflows. Rather than failing on those endpoints, the Bubble → n8n integration was adapted so `Trigger_n8n` sends inline `authorJson` and `booksJson` payloads and n8n returns the generated `emailBody` synchronously in the webhook HTTP response, which Bubble writes directly to `NotificationLog`.
+2. **n8n v2.50.20 Task Runner Sandboxing:** Newer n8n versions block `$env.*` access and Node built-ins (`crypto`) inside Code nodes by default. Setting `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` and `NODE_FUNCTION_ALLOW_BUILTIN=crypto` in the n8n runtime resolved HMAC-SHA256 verification (`2a. Verify Auth`) and deterministic math execution.
+3. **Bubble API Connector `Private` Flag:** Newly added body parameters in Bubble's API Connector default to `Private = checked`, hiding them from workflow actions. Unchecking `Private` on all 5 parameters (`authorId`, `logId`, `nonce`, `authorJson`, `booksJson`) exposed them for dynamic binding in `admin_portal`.
+4. **Groq LLM Model Availability & Prose-Only Discipline:** The testing Groq API key had `openai/gpt-oss-20b` and `openai/gpt-oss-120b` enabled rather than `llama-3.3-70b-versatile`. Using `openai/gpt-oss-20b` with pre-computed oracle figures from `scripts/royalty-oracle.ts` produced accurate, deterministic emails end-to-end (`₹19,908` earned, `₹16,338` paid, `₹3,570` pending, `2027-02-14` payout date for Priya Sharma).
 
 ---
 

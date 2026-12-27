@@ -67,11 +67,15 @@ const DEFAULT_CONFIG = {
 };
 
 const triggerCtx = $('3a. Check Idempotency').first().json;
-const authorResp = $('4. HTTP: Fetch Author').first().json;
-const booksResp = $('5. HTTP: Fetch Books').first().json;
+const hasInline = Boolean(triggerCtx.author && Array.isArray(triggerCtx.books));
 
-const rawAuthor = authorResp.response || authorResp;
-const rawBooks = (booksResp.response && booksResp.response.results) || booksResp.results || [];
+const authorResp = hasInline ? null : $('4. HTTP: Fetch Author').first().json;
+const booksResp = hasInline ? null : $('5. HTTP: Fetch Books').first().json;
+
+const rawAuthor = hasInline ? triggerCtx.author : (authorResp.response || authorResp);
+const rawBooks = hasInline
+  ? triggerCtx.books
+  : ((booksResp.response && booksResp.response.results) || booksResp.results || []);
 
 const authorId = String(rawAuthor._id || rawAuthor.id || rawAuthor.author_key || triggerCtx.authorId || '');
 const author = {
